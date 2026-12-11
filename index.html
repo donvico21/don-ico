@@ -1104,7 +1104,7 @@
 
       <!-- Bagong Pag-Asa EP -->
       <article class="card">
-        <div class="card-cover has-gallery" data-images='["Bagong%20Pag-Asa/0.png","Bagong%20Pag-Asa/1.png","Bagong%20Pag-Asa/2.png","Bagong%20Pag-Asa/3.png","Bagong%20Pag-Asa/4.png","Bagong%20Pag-Asa/5.png","Bagong%20Pag-Asa/6.png","Bagong%20Pag-Asa/7.png","Bagong%20Pag-Asa/8.png"]'>
+        <div class="card-cover has-gallery" data-images='["Bagong%20Pag-Asa/0.png","Bagong%20Pag-Asa/1.png","Bagong%20Pag-Asa/2.png","Bagong%20Pag-Asa/3.png","Bagong%20Pag-Asa/4.png","Bagong%20Pag-Asa/5.png",null,"Bagong%20Pag-Asa/7.png","Bagong%20Pag-Asa/8.png","Bagong%20Pag-Asa/9.png"]'>
           <img
             src="https://f4.bcbits.com/img/a0067663531_10.jpg"
             alt="Bagong Pag-Asa EP cover art"
@@ -1816,8 +1816,8 @@
         for (i = 1; i < images.length; i += 2) {
           spread = document.createElement('div'); spread.className = 'bk-spread';
           left = document.createElement('div'); left.className = 'bk-half';
-          li = document.createElement('img'); li.src = images[i]; li.alt = '';
-          left.appendChild(li); spread.appendChild(left);
+          if (images[i]) { li = document.createElement('img'); li.src = images[i]; li.alt = ''; left.appendChild(li); }
+          spread.appendChild(left);
           right = document.createElement('div'); right.className = 'bk-half';
           if (images[i + 1]) {
             ri = document.createElement('img'); ri.src = images[i + 1]; ri.alt = '';
