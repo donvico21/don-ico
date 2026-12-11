@@ -1779,6 +1779,7 @@
       setTimeout(function () {
         shield.remove(); leaf.remove();
         bkIdx = toIdx;
+        fromEl.classList.remove('bk-active');
         fromEl.style.cssText = '';
         toEl.style.cssText = '';
         toEl.classList.add('bk-active');
