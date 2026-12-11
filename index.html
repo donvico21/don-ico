@@ -1791,27 +1791,41 @@
       if (bkOpen) return;
       spreads.forEach(function (s) { s.remove(); });
       spreads = [];
-      var i;
-      for (i = 0; i < images.length; i += 2) {
-        var spread = document.createElement('div');
-        spread.className = 'bk-spread';
-        if (images.length === 1) spread.classList.add('bk-single');
-        var left = document.createElement('div');
-        left.className = 'bk-half';
-        var li = document.createElement('img'); li.src = images[i]; li.alt = '';
-        left.appendChild(li);
-        spread.appendChild(left);
-        if (images.length > 1) {
-          var right = document.createElement('div');
-          right.className = 'bk-half';
+      var i, spread, left, right, li, ri;
+      if (images.length === 1) {
+        // Single: cover centred full screen
+        spread = document.createElement('div');
+        spread.className = 'bk-spread bk-single';
+        left = document.createElement('div'); left.className = 'bk-half';
+        li = document.createElement('img'); li.src = images[0]; li.alt = '';
+        left.appendChild(li); spread.appendChild(left);
+        overlay.insertBefore(spread, closeBtn);
+        spreads.push(spread);
+      } else {
+        // First spread: blank left, cover on right
+        spread = document.createElement('div'); spread.className = 'bk-spread';
+        left = document.createElement('div'); left.className = 'bk-half';
+        right = document.createElement('div'); right.className = 'bk-half';
+        ri = document.createElement('img'); ri.src = images[0]; ri.alt = '';
+        right.appendChild(ri);
+        spread.appendChild(left); spread.appendChild(right);
+        overlay.insertBefore(spread, closeBtn);
+        spreads.push(spread);
+        // Remaining images paired left/right
+        for (i = 1; i < images.length; i += 2) {
+          spread = document.createElement('div'); spread.className = 'bk-spread';
+          left = document.createElement('div'); left.className = 'bk-half';
+          li = document.createElement('img'); li.src = images[i]; li.alt = '';
+          left.appendChild(li); spread.appendChild(left);
+          right = document.createElement('div'); right.className = 'bk-half';
           if (images[i + 1]) {
-            var ri = document.createElement('img'); ri.src = images[i + 1]; ri.alt = '';
+            ri = document.createElement('img'); ri.src = images[i + 1]; ri.alt = '';
             right.appendChild(ri);
           }
           spread.appendChild(right);
+          overlay.insertBefore(spread, closeBtn);
+          spreads.push(spread);
         }
-        overlay.insertBefore(spread, closeBtn);
-        spreads.push(spread);
       }
       bkIdx = 0; bkOpen = true;
       overlay.classList.add('open');
