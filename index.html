@@ -358,7 +358,7 @@
     .card-cover.has-gallery { cursor: pointer; }
 
     .card-cover.has-gallery::after {
-      content: 'View Photos';
+      content: 'View Booklet';
       position: absolute; bottom: 0; left: 0; right: 0;
       padding: .55rem;
       background: rgba(0,0,0,.7);
@@ -594,6 +594,50 @@
     .lightbox-next { right: -3.5rem; }
     .lightbox-prev:hover,
     .lightbox-next:hover { background: rgba(212,147,10,.25); }
+
+    /* ── CD Booklet overlay ── */
+    .bk-overlay {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: #000;
+    }
+    .bk-overlay.open { display: block; }
+    .bk-spread {
+      position: absolute; inset: 0; display: flex;
+      opacity: 0; pointer-events: none;
+    }
+    .bk-spread.bk-active { opacity: 1; pointer-events: all; }
+    .bk-spread .bk-half { flex: 0 0 50%; position: relative; overflow: hidden; }
+    .bk-spread .bk-half img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: contain; display: block;
+    }
+    .bk-spread .bk-half:first-child img { object-position: right center; }
+    .bk-spread .bk-half:last-child  img { object-position: left center; }
+    .bk-spread.bk-single .bk-half     { flex: 0 0 100%; }
+    .bk-spread.bk-single .bk-half img { object-position: center; }
+    .bk-ov-close {
+      position: absolute; top: 1.25rem; right: 1.5rem; z-index: 10;
+      background: none; border: none; cursor: pointer;
+      color: rgba(255,255,255,.55); font-size: 1.75rem; line-height: 1;
+      transition: color .2s;
+    }
+    .bk-ov-close:hover { color: #fff; }
+    .bk-ov-arrow {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+      background: none; border: none; cursor: pointer;
+      color: rgba(255,255,255,.3); font-size: 1.5rem;
+      padding: 1rem .75rem; transition: color .2s;
+    }
+    .bk-ov-arrow:hover { color: rgba(255,255,255,.8); }
+    .bk-ov-arrow-l { left: .5rem; }
+    .bk-ov-arrow-r { right: .5rem; }
+    .bk-ov-counter {
+      position: absolute; bottom: 1.25rem; left: 50%;
+      transform: translateX(-50%); z-index: 10;
+      font-size: .62rem; letter-spacing: .22em; text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+    }
 
     /* ── Hamburger toggle ── */
     .nav-toggle {
@@ -1456,6 +1500,14 @@
   </div>
 </div>
 
+<!-- CD Booklet overlay — spreads injected dynamically by JS -->
+<div id="bkOverlay" class="bk-overlay">
+  <button id="bkClose" class="bk-ov-close" aria-label="Close booklet">&times;</button>
+  <button id="bkPrev" class="bk-ov-arrow bk-ov-arrow-l" aria-label="Previous spread">&#8592;</button>
+  <button id="bkNext" class="bk-ov-arrow bk-ov-arrow-r" aria-label="Next spread">&#8594;</button>
+  <div id="bkCounter" class="bk-ov-counter"></div>
+</div>
+
 
 <script>
   (function () {
@@ -1502,14 +1554,6 @@
              figs.indexOf(fig));
       });
     }
-
-    // Album cover galleries
-    document.querySelectorAll('.card-cover.has-gallery').forEach(function (cover) {
-      cover.addEventListener('click', function () {
-        const srcs = JSON.parse(this.dataset.images);
-        open(srcs.map(function (s) { return { src: s, caption: '' }; }), 0);
-      });
-    });
 
     lbClose.addEventListener('click', close);
     lbPrev.addEventListener('click', function () { show(current - 1); });
@@ -1637,6 +1681,201 @@
       if (Math.abs(dx) < 40) return;
       if (dx < 0) document.getElementById('lightboxNext').click();
       else         document.getElementById('lightboxPrev').click();
+    }, { passive: true });
+  })();
+
+  // ── CD Booklet overlay (page-flip) ───────────────────────
+  (function () {
+    var overlay    = document.getElementById('bkOverlay');
+    var closeBtn   = document.getElementById('bkClose');
+    var prevBtn    = document.getElementById('bkPrev');
+    var nextBtn    = document.getElementById('bkNext');
+    var counter    = document.getElementById('bkCounter');
+    var spreads    = [];
+    var bkIdx      = 0;
+    var bkFlipping = false;
+    var bkOpen     = false;
+
+    function addFoldShadow(dir) {
+      var s = document.createElement('div');
+      var fwd = dir === 'forward';
+      s.style.cssText = [
+        'position:fixed;top:0;bottom:0;z-index:315;pointer-events:none;',
+        fwd ? 'left:48%;right:0;' : 'left:0;right:52%;',
+        'background:linear-gradient(to ' + (fwd ? 'right' : 'left') + ',rgba(0,0,0,0.32) 0%,transparent 55%);',
+        'opacity:1;transition:opacity 0.45s ease-out;'
+      ].join('');
+      document.body.appendChild(s);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { s.style.opacity = '0'; }); });
+      setTimeout(function () { s.remove(); }, 600);
+    }
+
+    function updateUI() {
+      counter.textContent = (bkIdx + 1) + ' / ' + spreads.length;
+      prevBtn.style.visibility = bkIdx > 0 ? 'visible' : 'hidden';
+      nextBtn.style.visibility = bkIdx < spreads.length - 1 ? 'visible' : 'hidden';
+    }
+
+    function bkDoFlip(fromIdx, toIdx) {
+      if (bkFlipping || toIdx < 0 || toIdx >= spreads.length) return;
+      bkFlipping = true;
+      var fromEl = spreads[fromIdx];
+      var toEl   = spreads[toIdx];
+      var fwd    = toIdx > fromIdx;
+
+      toEl.style.zIndex = '2'; toEl.style.opacity = '1'; toEl.style.pointerEvents = 'none';
+      fromEl.style.zIndex = '-1'; fromEl.style.opacity = '0'; fromEl.style.pointerEvents = 'none';
+      void fromEl.offsetHeight;
+
+      var shield = document.createElement('div');
+      shield.style.cssText = [
+        'position:fixed;top:0;bottom:0;z-index:310;overflow:hidden;pointer-events:none;',
+        fwd ? 'left:0;right:50%;' : 'left:50%;right:0;'
+      ].join('');
+      var sc = fromEl.cloneNode(true);
+      sc.style.cssText = 'position:absolute;top:0;bottom:0;right:auto;width:200%;height:100%;' +
+        (fwd ? 'left:0;' : 'left:-100%;') +
+        'transform:none;transition:none;clip-path:none;opacity:1;pointer-events:none;z-index:auto;backface-visibility:visible;will-change:auto;';
+      sc.classList.remove('bk-active');
+      shield.appendChild(sc);
+      document.body.appendChild(shield);
+
+      var leaf = document.createElement('div');
+      leaf.style.cssText = [
+        'position:fixed;top:0;bottom:0;z-index:320;pointer-events:none;',
+        fwd ? 'left:50%;right:0;' : 'left:0;right:50%;',
+        'transform-style:preserve-3d;',
+        fwd ? 'transform-origin:left center;' : 'transform-origin:right center;',
+        'transform:perspective(1500px) rotateY(0deg);'
+      ].join('');
+
+      var front = document.createElement('div');
+      front.style.cssText = 'position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;';
+      var fc = fromEl.cloneNode(true);
+      fc.style.cssText = 'position:absolute;top:0;bottom:0;right:auto;width:200%;height:100%;' +
+        (fwd ? 'left:-100%;' : 'left:0;') +
+        'transform:none;transition:none;clip-path:none;opacity:1;pointer-events:none;z-index:auto;backface-visibility:visible;will-change:auto;';
+      fc.classList.remove('bk-active');
+      front.appendChild(fc);
+
+      var back = document.createElement('div');
+      back.style.cssText = 'position:absolute;inset:0;overflow:hidden;transform:rotateY(180deg);backface-visibility:hidden;';
+      var bc = toEl.cloneNode(true);
+      bc.style.cssText = 'position:absolute;top:0;bottom:0;right:auto;width:200%;height:100%;' +
+        (fwd ? 'left:0;' : 'left:-100%;') +
+        'transform:none;transition:none;clip-path:none;opacity:1;pointer-events:none;z-index:auto;backface-visibility:visible;will-change:auto;';
+      bc.classList.remove('bk-active');
+      back.appendChild(bc);
+
+      leaf.appendChild(front);
+      leaf.appendChild(back);
+      document.body.appendChild(leaf);
+      void leaf.offsetHeight;
+
+      addFoldShadow(fwd ? 'forward' : 'backward');
+      leaf.style.transition = 'transform 0.52s ease-in';
+      leaf.style.transform = fwd ? 'perspective(1500px) rotateY(-180deg)' : 'perspective(1500px) rotateY(180deg)';
+
+      setTimeout(function () {
+        shield.remove(); leaf.remove();
+        bkIdx = toIdx;
+        fromEl.style.cssText = '';
+        toEl.style.cssText = '';
+        toEl.classList.add('bk-active');
+        bkFlipping = false;
+        updateUI();
+      }, 540);
+    }
+
+    function openBooklet(images) {
+      if (bkOpen) return;
+      spreads.forEach(function (s) { s.remove(); });
+      spreads = [];
+      var i;
+      for (i = 0; i < images.length; i += 2) {
+        var spread = document.createElement('div');
+        spread.className = 'bk-spread';
+        if (images.length === 1) spread.classList.add('bk-single');
+        var left = document.createElement('div');
+        left.className = 'bk-half';
+        var li = document.createElement('img'); li.src = images[i]; li.alt = '';
+        left.appendChild(li);
+        spread.appendChild(left);
+        if (images.length > 1) {
+          var right = document.createElement('div');
+          right.className = 'bk-half';
+          if (images[i + 1]) {
+            var ri = document.createElement('img'); ri.src = images[i + 1]; ri.alt = '';
+            right.appendChild(ri);
+          }
+          spread.appendChild(right);
+        }
+        overlay.insertBefore(spread, closeBtn);
+        spreads.push(spread);
+      }
+      bkIdx = 0; bkOpen = true;
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      spreads[0].classList.add('bk-active');
+      updateUI();
+    }
+
+    function closeBooklet() {
+      if (!bkOpen) return;
+      bkOpen = false;
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+      spreads.forEach(function (s) { s.classList.remove('bk-active'); s.style.cssText = ''; });
+    }
+
+    function next() {
+      if (!bkOpen || bkFlipping) return;
+      if (bkIdx < spreads.length - 1) bkDoFlip(bkIdx, bkIdx + 1); else closeBooklet();
+    }
+    function prev() {
+      if (!bkOpen || bkFlipping) return;
+      if (bkIdx > 0) bkDoFlip(bkIdx, bkIdx - 1);
+    }
+
+    closeBtn.addEventListener('click', closeBooklet);
+    prevBtn.addEventListener('click', prev);
+    nextBtn.addEventListener('click', next);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeBooklet(); });
+
+    document.querySelectorAll('.card-cover.has-gallery').forEach(function (cover) {
+      cover.addEventListener('click', function () {
+        openBooklet(JSON.parse(this.dataset.images));
+      });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!bkOpen) return;
+      if (e.key === 'Escape') closeBooklet();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next();
+      if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'  ) prev();
+    });
+
+    var bkWheelCooldown = false;
+    document.addEventListener('wheel', function (e) {
+      if (!bkOpen) return;
+      e.preventDefault();
+      if (bkFlipping || bkWheelCooldown) return;
+      bkWheelCooldown = true;
+      setTimeout(function () { bkWheelCooldown = false; }, 800);
+      if (e.deltaY > 0 || e.deltaX > 0) next(); else prev();
+    }, { passive: false });
+
+    var bkTx = 0, bkTy = 0;
+    document.addEventListener('touchstart', function (e) {
+      if (!bkOpen) return;
+      bkTx = e.touches[0].clientX; bkTy = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!bkOpen) return;
+      var dx = e.changedTouches[0].clientX - bkTx;
+      var dy = e.changedTouches[0].clientY - bkTy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+      (Math.abs(dy) > Math.abs(dx) ? dy < 0 : dx < 0) ? next() : prev();
     }, { passive: true });
   })();
 
