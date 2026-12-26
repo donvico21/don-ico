@@ -1870,22 +1870,14 @@
       if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'  ) prev();
     });
 
-    var bkScrollAccum = 0;
     var bkWheelCooldown = false;
     document.addEventListener('wheel', function (e) {
       if (!bkOpen) return;
       e.preventDefault();
       if (bkFlipping || bkWheelCooldown) return;
-      var delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (e.deltaMode === 1) delta *= 30;
-      if (e.deltaMode === 2) delta *= 300;
-      bkScrollAccum += delta;
-      if (Math.abs(bkScrollAccum) < 80) return;
-      var goNext = bkScrollAccum > 0;
-      bkScrollAccum = 0;
       bkWheelCooldown = true;
-      setTimeout(function () { bkScrollAccum = 0; bkWheelCooldown = false; }, 1500);
-      if (goNext) next(); else prev();
+      setTimeout(function () { bkWheelCooldown = false; }, 800);
+      if (e.deltaY > 0 || e.deltaX > 0) next(); else prev();
     }, { passive: false });
 
     var bkTx = 0, bkTy = 0;
