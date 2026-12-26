@@ -1247,7 +1247,7 @@
             <source src="Music%20Videos/Bagong%20Pag-Asa%20V.2.mp4" type="video/mp4">
           </video>
         </div>
-        <div class="video-title">Bagong Pag-Asa V.2</div>
+        <div class="video-title">Bagong Pag-Asa Music Video</div>
       </div>
 
       <div class="video-item">
@@ -1256,7 +1256,7 @@
             <source src="Music%20Videos/Kalayaan%20Lyric%20Video%20-%20TSM%20Version.mp4" type="video/mp4">
           </video>
         </div>
-        <div class="video-title">Kalayaan (Lyric Video — TSM Version)</div>
+        <div class="video-title">Kalayaan Lyric Video</div>
       </div>
 
     </div>
@@ -1661,6 +1661,7 @@
     <a href="#hero" class="footer-logo">Don Ico</a>
     <ul class="footer-links">
       <li><a href="https://donico.bandcamp.com" target="_blank" rel="noopener">Bandcamp</a></li>
+      <li><a href="https://www.instagram.com/donvico21/" target="_blank" rel="noopener">Instagram</a></li>
       <li><a href="https://www.facebook.com/photo/?fbid=10163048759159881&set=a.443456504880" target="_blank" rel="noopener">Facebook</a></li>
     </ul>
     <p class="footer-copy">Based in Singapore &nbsp;·&nbsp; Protest Music &nbsp;·&nbsp; DIY</p>
@@ -2098,13 +2099,16 @@
 
   /* Click-to-fullscreen with auto-stop */
   (function () {
-    function pauseOthers(exceptFrame) {
+    function pauseOthers(exceptEl) {
       document.querySelectorAll('.video-wrap iframe').forEach(function (f) {
-        if (f !== exceptFrame) {
+        if (f !== exceptEl) {
           f.contentWindow.postMessage(
             JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*'
           );
         }
+      });
+      document.querySelectorAll('.video-wrap video').forEach(function (v) {
+        if (v !== exceptEl) v.pause();
       });
     }
 
@@ -2118,17 +2122,26 @@
       overlay.addEventListener('click', function () {
         overlay.remove();
         var iframe = wrap.querySelector('iframe');
-        pauseOthers(iframe);
-        var el = iframe;
-        if (el.requestFullscreen) el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-        else if (el.mozRequestFullScreen) el.mozRequestFullScreen();
-        else if (el.msRequestFullscreen) el.msRequestFullscreen();
-        setTimeout(function () {
-          iframe.contentWindow.postMessage(
-            JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*'
-          );
-        }, 200);
+        var video  = wrap.querySelector('video');
+        if (iframe) {
+          pauseOthers(iframe);
+          if (iframe.requestFullscreen) iframe.requestFullscreen();
+          else if (iframe.webkitRequestFullscreen) iframe.webkitRequestFullscreen();
+          else if (iframe.mozRequestFullScreen) iframe.mozRequestFullScreen();
+          else if (iframe.msRequestFullscreen) iframe.msRequestFullscreen();
+          setTimeout(function () {
+            iframe.contentWindow.postMessage(
+              JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*'
+            );
+          }, 200);
+        } else if (video) {
+          pauseOthers(video);
+          if (video.requestFullscreen) video.requestFullscreen();
+          else if (video.webkitRequestFullscreen) video.webkitRequestFullscreen();
+          else if (video.mozRequestFullScreen) video.mozRequestFullScreen();
+          else if (video.msRequestFullscreen) video.msRequestFullscreen();
+          video.play();
+        }
       });
     });
 
