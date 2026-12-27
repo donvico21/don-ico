@@ -503,13 +503,13 @@
     .gallery-intro em { color: var(--accent); font-style: normal; }
 
     .gallery-grid {
-      columns: 4;
-      column-gap: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 10px;
+      gap: 10px;
     }
 
     .gallery-item {
-      break-inside: avoid;
-      margin-bottom: 10px;
       position: relative;
       overflow: hidden;
       cursor: pointer;
@@ -668,7 +668,7 @@
     @media (max-width: 900px) {
       .releases { grid-template-columns: 1fr 1fr; }
       .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
-      .gallery-grid { columns: 3; }
+      .gallery-grid { grid-template-columns: repeat(3, 1fr); }
       .lightbox-prev { left: -2.75rem; }
       .lightbox-next { right: -2.75rem; }
     }
@@ -701,7 +701,7 @@
       .card-link { width: 100%; justify-content: space-between; }
       .stream-grid { grid-template-columns: 1fr; }
       .footer-inner { flex-direction: column; align-items: flex-start; }
-      .gallery-grid { columns: 2; }
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); }
       .lightbox { padding: 1.25rem .75rem; }
       .lightbox-close { top: -1.75rem; }
       .lightbox-prev { left: 0; }
@@ -709,7 +709,7 @@
     }
 
     @media (max-width: 400px) {
-      .gallery-grid { columns: 1; }
+      .gallery-grid { grid-template-columns: 1fr; }
     }
     /* ── Scroll reveal ── */
     .reveal {
@@ -1244,7 +1244,7 @@
 
       <div class="video-item">
         <div class="video-wrap">
-          <video controls preload="metadata" poster="Bagong%20Pag-Asa/thumbnail.png">
+          <video controls preload="metadata" poster="Music%20Videos/poster_bagong_pag_asa.jpg">
             <source src="Music%20Videos/Bagong%20Pag-Asa%20V.2.mp4" type="video/mp4">
           </video>
         </div>
@@ -1253,7 +1253,7 @@
 
       <div class="video-item">
         <div class="video-wrap">
-          <video controls preload="metadata" poster="Bagong%20Pag-Asa/thumbnail.png">
+          <video controls preload="metadata" poster="Music%20Videos/poster_kalayaan.jpg">
             <source src="Music%20Videos/Kalayaan%20Lyric%20Video%20-%20TSM%20Version.mp4" type="video/mp4">
           </video>
         </div>
@@ -1597,6 +1597,33 @@
       if (e.deltaY > 0) show(current + 1);
       else              show(current - 1);
     }, { passive: false });
+  })();
+</script>
+
+<script>
+  (function () {
+    function spanItem(item) {
+      var grid = item.parentElement;
+      var rowH = parseInt(getComputedStyle(grid).gridAutoRows) || 10;
+      var gap  = parseInt(getComputedStyle(grid).rowGap)      || 10;
+      var h    = item.getBoundingClientRect().height;
+      if (!h) return;
+      item.style.gridRowEnd = 'span ' + Math.ceil((h + gap) / (rowH + gap));
+    }
+
+    function spanAll() {
+      document.querySelectorAll('#galleryGrid .gallery-item').forEach(spanItem);
+    }
+
+    document.querySelectorAll('#galleryGrid .gallery-item img').forEach(function (img) {
+      if (img.complete && img.naturalHeight > 0) {
+        spanItem(img.closest('.gallery-item'));
+      } else {
+        img.addEventListener('load', function () { spanItem(img.closest('.gallery-item')); });
+      }
+    });
+
+    window.addEventListener('resize', spanAll);
   })();
 </script>
 
