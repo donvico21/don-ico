@@ -1606,8 +1606,12 @@
       var grid = item.parentElement;
       var rowH = parseInt(getComputedStyle(grid).gridAutoRows) || 10;
       var gap  = parseInt(getComputedStyle(grid).rowGap)      || 10;
-      var h    = item.getBoundingClientRect().height;
-      if (!h) return;
+      var img  = item.querySelector('img');
+      if (!img || !img.naturalWidth) return;
+      // Use natural aspect ratio × column width — not getBoundingClientRect height,
+      // which is controlled by the grid-row-end we're trying to set.
+      var colW = item.getBoundingClientRect().width;
+      var h    = colW * (img.naturalHeight / img.naturalWidth);
       item.style.gridRowEnd = 'span ' + Math.ceil((h + gap) / (rowH + gap));
     }
 
