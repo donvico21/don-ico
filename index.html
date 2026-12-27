@@ -503,10 +503,7 @@
     .gallery-intro em { color: var(--accent); font-style: normal; }
 
     .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-auto-rows: 10px;
-      gap: 10px;
+      position: relative;
     }
 
     .gallery-item {
@@ -668,7 +665,6 @@
     @media (max-width: 900px) {
       .releases { grid-template-columns: 1fr 1fr; }
       .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
-      .gallery-grid { grid-template-columns: repeat(3, 1fr); }
       .lightbox-prev { left: -2.75rem; }
       .lightbox-next { right: -2.75rem; }
     }
@@ -701,16 +697,12 @@
       .card-link { width: 100%; justify-content: space-between; }
       .stream-grid { grid-template-columns: 1fr; }
       .footer-inner { flex-direction: column; align-items: flex-start; }
-      .gallery-grid { grid-template-columns: repeat(2, 1fr); }
       .lightbox { padding: 1.25rem .75rem; }
       .lightbox-close { top: -1.75rem; }
       .lightbox-prev { left: 0; }
       .lightbox-next { right: 0; }
     }
 
-    @media (max-width: 400px) {
-      .gallery-grid { grid-template-columns: 1fr; }
-    }
     /* ── Scroll reveal ── */
     .reveal {
       opacity: 0;
@@ -1602,32 +1594,60 @@
 
 <script>
   (function () {
-    function spanItem(item) {
-      var grid = item.parentElement;
-      var rowH = parseInt(getComputedStyle(grid).gridAutoRows) || 10;
-      var gap  = parseInt(getComputedStyle(grid).rowGap)      || 10;
-      var img  = item.querySelector('img');
-      if (!img || !img.naturalWidth) return;
-      // Use natural aspect ratio × column width — not getBoundingClientRect height,
-      // which is controlled by the grid-row-end we're trying to set.
-      var colW = item.getBoundingClientRect().width;
-      var h    = colW * (img.naturalHeight / img.naturalWidth);
-      item.style.gridRowEnd = 'span ' + Math.ceil((h + gap) / (rowH + gap));
+    var grid = document.getElementById('galleryGrid');
+    if (!grid) return;
+
+    var GAP = 10;
+    var layoutTimer;
+
+    function colCount() {
+      var w = window.innerWidth;
+      return w <= 400 ? 1 : w <= 680 ? 2 : w <= 900 ? 3 : 4;
     }
 
-    function spanAll() {
-      document.querySelectorAll('#galleryGrid .gallery-item').forEach(spanItem);
+    function layout() {
+      var cols  = colCount();
+      var items = Array.from(grid.querySelectorAll('.gallery-item'));
+      var gridW = grid.getBoundingClientRect().width;
+      var colW  = (gridW - GAP * (cols - 1)) / cols;
+      var tops  = [];
+      for (var i = 0; i < cols; i++) tops.push(0);
+
+      items.forEach(function (item) {
+        var img = item.querySelector('img');
+        if (!img || !img.naturalWidth) return;
+
+        var shortest = 0;
+        for (var i = 1; i < cols; i++) {
+          if (tops[i] < tops[shortest]) shortest = i;
+        }
+
+        var imgH = colW * img.naturalHeight / img.naturalWidth;
+
+        item.style.position = 'absolute';
+        item.style.width    = colW + 'px';
+        item.style.left     = shortest * (colW + GAP) + 'px';
+        item.style.top      = tops[shortest] + 'px';
+
+        tops[shortest] += imgH + GAP;
+      });
+
+      var maxTop = Math.max.apply(null, tops);
+      grid.style.height = Math.max(0, maxTop - GAP) + 'px';
     }
 
-    document.querySelectorAll('#galleryGrid .gallery-item img').forEach(function (img) {
-      if (img.complete && img.naturalHeight > 0) {
-        spanItem(img.closest('.gallery-item'));
-      } else {
-        img.addEventListener('load', function () { spanItem(img.closest('.gallery-item')); });
-      }
+    function scheduleLayout() {
+      clearTimeout(layoutTimer);
+      layoutTimer = setTimeout(layout, 50);
+    }
+
+    grid.querySelectorAll('.gallery-item img').forEach(function (img) {
+      img.addEventListener('load', scheduleLayout);
+      img.addEventListener('error', scheduleLayout);
+      if (img.complete && img.naturalHeight > 0) scheduleLayout();
     });
 
-    window.addEventListener('resize', spanAll);
+    window.addEventListener('resize', scheduleLayout);
   })();
 </script>
 
